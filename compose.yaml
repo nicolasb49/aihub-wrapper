@@ -1,0 +1,27 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  model:
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    command: ["pull", "glm-ocr:q8_0"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:8501:8000"
+    depends_on:
+      model:
+        condition: service_completed_successfully
+volumes:
+  models:
